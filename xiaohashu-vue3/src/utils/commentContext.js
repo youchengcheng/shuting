@@ -70,17 +70,19 @@ export async function updateCommentLike(comment, liked, request, isCurrent = () 
   comment.likeLoading = true
   comment.liked = liked
   comment.likeTotal = Math.max(0, previousTotal + (liked ? 1 : -1))
+  let errorMessage = liked ? '点赞失败，请重试' : '取消点赞失败，请重试'
   try {
     const response = await request(comment.commentId)
     if (!response.success) {
-      throw new Error(response.message || (liked ? '点赞失败，请重试' : '取消点赞失败，请重试'))
+      errorMessage = response.message || errorMessage
+      throw new Error(errorMessage)
     }
   } catch (error) {
     if (isCurrent()) {
       comment.liked = previousLiked
       comment.likeTotal = previousTotal
     }
-    throw error
+    throw new Error(errorMessage)
   } finally {
     comment.likeLoading = false
   }

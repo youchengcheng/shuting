@@ -72,6 +72,8 @@ spring:
             allowedOriginPatterns:
               - 'http://localhost:*'
               - 'http://127.0.0.1:*'
+              - 'http://8.137.154.195:*'
+              - 'http://www.yccheng.xyz:*'
             allowedMethods: '*'
             allowedHeaders: '*'
             allowCredentials: true

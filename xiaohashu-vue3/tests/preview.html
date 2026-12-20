@@ -11,6 +11,21 @@ import { useUserStore } from '../src/stores/user.js'
 import '../src/assets/main.css'
 const avatar = '/src/assets/avatar.png'
 const fixtureCase = new URLSearchParams(window.location.search).get('case')
+let failNextUnlike = false
+let likeRequestCount = 0
+let likeStatus
+if (fixtureCase === 'likes') {
+  const controls = document.createElement('aside')
+  controls.style.cssText = 'position:fixed;right:8px;top:8px;z-index:9999;padding:8px;background:white;border:1px solid #ddd;font-size:12px'
+  const failButton = document.createElement('button')
+  failButton.textContent = '模拟下次取消失败'
+  failButton.onclick = () => { failNextUnlike = true }
+  likeStatus = document.createElement('output')
+  likeStatus.style.display = 'block'
+  likeStatus.textContent = '点赞请求：0'
+  controls.append(failButton, likeStatus)
+  document.body.append(controls)
+}
 let revision = 1
 const categories = ['LIKE_COLLECTION', 'COMMENT_REPLY', 'FOLLOW']
 const names = ['林间小路', '月亮书店', '一页晚风', '沿着河走', '读书的阿秋']
@@ -39,6 +54,25 @@ axios.defaults.adapter = async config => {
   let data = null
   let totalCount = 12
   let totalPage = 1
+  let success = true
+  let errorMessage
+  if (['/comment/like', '/comment/unlike'].includes(config.url)) {
+    likeRequestCount += 1
+    if (likeStatus) likeStatus.textContent = `点赞请求：${likeRequestCount} ${config.url} ${body.commentId}`
+    await new Promise(resolve => setTimeout(resolve, 350))
+    if (config.url === '/comment/unlike' && failNextUnlike) {
+      failNextUnlike = false
+      success = false
+      errorMessage = '合成测试：取消点赞失败，请重试'
+    } else {
+      const liked = config.url === '/comment/like'
+      for (const comment of [...fixtureRoots, ...fixtureChildren, ...fixtureRoots.map(root => root.firstReplyComment).filter(Boolean)]) {
+        if (comment.commentId !== body.commentId || comment.liked === liked) continue
+        comment.likeTotal = Math.max(0, comment.likeTotal + (liked ? 1 : -1))
+        comment.liked = liked
+      }
+    }
+  }
   if (config.url === '/notification/summary') data = summary()
   if (config.url === '/notification/list') {
     const filtered = items.filter(item => item.category === body.category)
@@ -74,7 +108,16 @@ axios.defaults.adapter = async config => {
   if (config.url === '/user/profile') data = { userId: body.userId || '10', nickname: '合成数据用户', avatar, backgroundImg: '', noteTotal: 0, fansTotal: 0, followingTotal: 0 }
   if (config.url === '/notification/list' && fixtureCase === 'empty') data.items = []
   if (config.url === '/comment/context' && fixtureCase === 'deleted') data = { mode: 'RELATED', noteId: '500', targetCommentId: '503', unavailableReason: 'COMMENT_UNAVAILABLE', root: null, target: null, repliedTo: null }
-  const response = { success: true, data, totalCount, pageNo: body.pageNo || 1, totalPage }
+  // Match the real server's isLiked field rather than the UI's internal liked field.
+  data = data === null ? null : JSON.parse(JSON.stringify(data, (key, value) => key === 'liked' ? undefined : value))
+  const withLikeState = item => {
+    const source = [...fixtureRoots, ...fixtureChildren, ...fixtureRoots.map(root => root.firstReplyComment).filter(Boolean)].find(comment => comment.commentId === item?.commentId)
+    if (source) item.isLiked = source.liked
+    if (item?.firstReplyComment) withLikeState(item.firstReplyComment)
+    return item
+  }
+  if (config.url === '/comment/list' || config.url === '/comment/child/list') data.forEach(withLikeState)
+  const response = { success, message: errorMessage, data, totalCount, pageNo: body.pageNo || 1, totalPage }
   if (config.url === '/notification/list' && fixtureCase === 'error') { response.success = false; response.message = '合成测试：服务暂时不可用' }
   return { data: response, status: 200, statusText: 'OK', headers: {}, config }
 }
