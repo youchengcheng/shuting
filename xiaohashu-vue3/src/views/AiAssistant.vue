@@ -1239,7 +1239,8 @@ onBeforeUnmount(() => {
 
 @media (max-width: 1023px) {
   .ai-page {
-    height: calc(100vh - var(--header-h) - 16px);
+    /* 扣掉底部导航与安全区，保证输入框不被 tabbar 遮挡 */
+    height: calc(100vh - var(--header-h) - 16px - var(--tabbar-h) - env(safe-area-inset-bottom));
   }
 }
 
@@ -1267,7 +1268,8 @@ onBeforeUnmount(() => {
 
 @media (max-width: 767px) {
   .ai-page {
-    height: calc(100vh - var(--header-h) - 12px);
+    /* 小屏顶栏内边距更小，同步扣掉底部导航与安全区 */
+    height: calc(100vh - var(--header-h) - 12px - var(--tabbar-h) - env(safe-area-inset-bottom));
   }
 
   .ai-msg__body,

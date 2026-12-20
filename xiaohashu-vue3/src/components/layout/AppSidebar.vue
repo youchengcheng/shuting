@@ -96,7 +96,25 @@
         class="nav-item"
         active-class="nav-item--active"
       >
-        <img class="nav-item__avatar" :src="profile.avatar || defaultAvatar" alt="" />
+        <img
+          v-if="!avatarFailed"
+          class="nav-item__avatar"
+          :src="avatarUrl"
+          alt=""
+          @error="avatarFailed = true"
+        />
+        <span v-else class="nav-item__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path
+              d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <circle cx="12" cy="7" r="4" stroke="currentColor" stroke-width="1.7" />
+          </svg>
+        </span>
         <span class="nav-item__label">我</span>
       </router-link>
       <button
@@ -162,7 +180,7 @@
 </template>
 
 <script setup>
-import { computed, inject, ref } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { useNotificationStore } from '@/stores/notification'
@@ -188,6 +206,19 @@ const showChangePasswordModal = ref(false)
 const isLoggedIn = computed(() => !!userStore.token)
 const isAiPage = computed(() => route.path.startsWith('/ai'))
 const profile = computed(() => userStore.profile || {})
+
+// 「我」入口优先展示头像；头像地址失效时回退到人像线框图标，
+// 与首页 / 发布 / 通知 等入口保持同一套图标语言，避免出现空白占位
+const avatarFailed = ref(false)
+const avatarUrl = computed(() => profile.value.avatar || defaultAvatar)
+
+// 切换账号或更新头像后，重新给新地址一次加载机会
+watch(
+  () => profile.value.avatar,
+  () => {
+    avatarFailed.value = false
+  }
+)
 
 const handleShowLogin = () => {
   if (showLoginModal) showLoginModal.value = true

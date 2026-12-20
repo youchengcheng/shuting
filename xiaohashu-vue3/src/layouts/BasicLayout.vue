@@ -19,12 +19,16 @@
         </div>
       </main>
     </div>
+
+    <!-- 移动端底部导航：桌面端由 CSS 隐藏 -->
+    <AppTabBar />
   </div>
 </template>
 
 <script setup>
 import AppHeader from '@/components/layout/AppHeader.vue'
 import AppSidebar from '@/components/layout/AppSidebar.vue'
+import AppTabBar from '@/components/layout/AppTabBar.vue'
 import { useRoute } from 'vue-router'
 import { computed } from 'vue'
 
@@ -67,7 +71,8 @@ const isAiPage = computed(() => route.path.startsWith('/ai'))
   }
 
   .app-container {
-    padding: 16px 20px 64px;
+    /* 底部留白 = 底部导航高度 + 安全区，避免内容最后一行被导航遮住 */
+    padding: 16px 20px calc(var(--tabbar-h) + 20px + env(safe-area-inset-bottom));
   }
 
   .app-container--flush-bottom {
@@ -77,7 +82,7 @@ const isAiPage = computed(() => route.path.startsWith('/ai'))
 
 @media (max-width: 767px) {
   .app-container {
-    padding: 12px 16px 56px;
+    padding: 12px 16px calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom));
   }
 
   .app-container--flush-bottom {

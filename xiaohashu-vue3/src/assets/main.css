@@ -53,6 +53,8 @@
   /* 布局骨架：固定顶栏 72px、左侧导航 220px、内容区 1400px 居中 */
   --header-h: 72px;
   --sidebar-w: 220px;
+  /* 移动端底部导航本体高度（不含 iPhone 安全区） */
+  --tabbar-h: 56px;
   --container-max: 1400px;
   --grid-gap: 16px;
 
